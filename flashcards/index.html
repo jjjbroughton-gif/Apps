@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flashcards</title>
+<meta name="description" content="Make flashcard sets and study them with flip cards, learn mode, tests and a match game.">
+<meta name="theme-color" content="#2c4f7c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* VOICE: a calm study companion from the same family as the calorie tracker
+   IDEA: an old index-card box: parchment cards, brown ink, an enamel-blue label, double-ruled sections
+   PICTURE: the card itself, big and central, flipping over when tapped
+   COLOUR and TYPE: parchment, brown ink, enamel blue, mustard gold, olive for right and brick for wrong; Lexend for easy reading
+   LAYOUT: one column up to 760px; blue label band with back button; each mode fills the screen below it */
+@font-face{font-family:Lexend;font-weight:400;font-display:swap;src:url(fonts/lexend-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Lexend;font-weight:600;font-display:swap;src:url(fonts/lexend-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Lexend;font-weight:700;font-display:swap;src:url(fonts/lexend-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Lexend;font-weight:800;font-display:swap;src:url(fonts/lexend-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:#f3e5c8;--card:#fbf3e2;--ink:#3b2416;--mut:#7a5c44;--soft:#eadab6;--rule:#3b241638;--hot:#2c4f7c;--band:#f6ead2;--gold:#b97a12;--good:#4a6b2f;--warn:#a8432a;--sb:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#1d140e;--card:#271b13;--ink:#f0e2c4;--mut:#b59d80;--soft:#2c1f15;--rule:#f0e2c42e;--hot:#2a4a74;--gold:#e0a63a;--good:#93b86c;--warn:#d9775a}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{max-width:760px;margin:0 auto;padding-inline:max(4vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:46px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.blue{background:var(--hot);border-color:var(--hot);color:#f6ead2}.btn.ghost{background:transparent;color:var(--ink)}.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+.btn.danger{color:var(--warn);border-color:var(--warn)}.btn.wide{width:100%}
+input,select,textarea{min-height:46px;font-size:16px;padding:9px 11px;border:1.5px solid var(--mut);border-radius:8px;background:var(--card);width:100%}
+textarea{resize:vertical;line-height:1.4}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+h2{font:700 24px/1.15 Lexend,sans-serif;margin:30px 0 8px;padding-top:12px;border-top:5px double var(--ink)}
+.note{font-size:14px;color:var(--mut);margin:6px 0}.empty{color:var(--mut);font-size:15px;margin:10px 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}.acts.top{margin-top:20px}
+.ib{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:none;display:grid;place-items:center;color:var(--mut)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.star[aria-pressed=true]{color:var(--gold)}.star[aria-pressed=true] svg{fill:currentColor}
+.filebtn{position:relative;overflow:hidden;margin:0;font-size:16px}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--hot);color:var(--band);padding:calc(14px + env(safe-area-inset-top)) 0 16px;border-bottom:7px double var(--gold)}
+.hero .wrap{display:flex;align-items:center;gap:10px;min-height:52px}
+.hero .ib{color:var(--band);border:1.5px solid var(--band);border-radius:50%;font-size:24px;line-height:1}
+.ht{flex:1}
+.ht h1{margin:0;font:800 25px/1.15 Lexend,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ht p{margin:2px 0 0;font-size:14px;opacity:.9}
+.inst{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:8px 8px 8px 14px;margin-top:14px}
+.inst p{margin:0;flex:1;font-size:14px}
+</style>
+<header class="hero"><div class="wrap">
+  <button class="ib" id="back" aria-label="Back" hidden>‹</button>
+  <div class="ht"><h1 id="ht">Flashcards</h1><p id="hs" hidden></p></div>
+</div></header>
+<div class="wrap"><div class="inst" id="inst" hidden><p id="instTxt"></p><button class="btn blue sm" id="instBtn" hidden>Install</button><button class="ib" id="instX" aria-label="Dismiss">×</button></div></div>
+
+<style>
+.sets{display:grid;gap:12px;margin-top:16px}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px;box-shadow:0 2px 0 var(--rule)}
+button.setrow:hover{border-color:var(--ink)}
+.setrow .st{font-weight:700;font-size:18px;overflow-wrap:anywhere;grid-column:1}
+.setrow .sm{font-size:14px;color:var(--mut);grid-column:1}
+.setrow .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:8px}.setrow .bar i{display:block;height:100%;background:var(--hot)}
+.setrow.lib .btn{grid-column:2;grid-row:1/3}
+.emptybox{background:var(--card);border:1.5px dashed var(--rule);border-radius:12px;padding:18px;margin-top:16px}.emptybox p{margin:0}
+.desc{margin:16px 0 0;color:var(--mut)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.mode{text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:14px;min-height:96px;display:flex;flex-direction:column;gap:4px;box-shadow:0 3px 0 var(--ink)}
+.mode b{font-size:19px}.mode span{font-size:14px;color:var(--mut);line-height:1.35}
+.mode:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.opts{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;font-size:15px;margin:0}.chk input{width:22px;min-height:22px;height:22px;margin:0;flex:none;accent-color:var(--hot)}
+.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}.seg span{flex-basis:100%}
+.seg button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--ink);background:none;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#f6ead2}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{display:flex;align-items:flex-start;gap:2px;border-top:1px dashed var(--rule);padding:10px 0}
+.clist .ct{flex:1;display:flex;flex-direction:column;gap:2px}
+.clist b{font-weight:700;overflow-wrap:anywhere}.clist .ct>span{color:var(--mut);font-size:15px;overflow-wrap:anywhere}
+.lv{font-style:normal;font-size:12px;font-weight:600;align-self:flex-start;padding:1px 8px;border-radius:10px;margin-top:4px;background:var(--soft);color:var(--mut)}
+.lv1{color:var(--warn)}.lv2{color:var(--gold)}.lv3{background:var(--hot);color:#f6ead2}
+@media(max-width:380px){.modes{gap:8px}.mode{padding:12px}}
+</style>
+<style>
+.ef .imp{margin-top:16px;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;padding:4px 14px 12px}
+.ef summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.r2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.r2 select{flex:1 1 150px;width:auto}.r2 .btn{flex:1 1 160px}
+.erows{margin-top:16px;display:grid;gap:12px}
+.erow{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:6px 6px;align-items:start;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;padding:10px 6px 10px 10px}
+.erow .en{grid-row:1/3;font-weight:700;color:var(--mut);padding-top:10px}
+.erow textarea[data-f=t]{grid-column:2;font-weight:600}.erow textarea[data-f=d]{grid-column:2}
+.erow .ib{grid-column:3;grid-row:1;font-size:24px}
+.ef .wide{margin-top:12px}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 calc(14px + var(--sb));margin-top:8px}
+</style>
+<style>
+.prog{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;font-weight:600}
+.prog .pk{font-size:14px}.prog .lk{color:var(--warn)}.prog .kn{color:var(--good)}
+.pbar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--hot);transition:width .3s}
+.flip{position:relative;height:clamp(260px,50vh,440px);perspective:1400px;margin-top:16px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.flip .inner{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 0 0 5px var(--card),0 0 0 6.5px var(--rule),0 12px 26px #3b241630;display:grid;place-items:center;padding:46px 22px 30px;overflow:auto;text-align:center}
+.face.b{transform:rotateY(180deg)}
+.face .fl{position:absolute;top:14px;left:16px;font-size:13px;font-weight:600;color:var(--mut)}
+.ft{font-size:clamp(24px,6.6vw,34px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}.ft.l{font-size:22px;font-weight:600}.ft.xl{font-size:18px;font-weight:400;text-align:left}
+.flip>.ib{position:absolute;top:6px;z-index:3}.flip>.c1{right:6px}.flip>.c2{right:52px}
+.hint{text-align:center;font-size:14px;color:var(--mut);margin:16px 0 0}
+.judge{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.judge .btn{min-height:56px;font-size:17px}
+.btn.bad{background:var(--card);color:var(--warn);border-color:var(--warn)}.btn.good{background:var(--good);border-color:var(--good);color:#fbf3e2}
+.mini{justify-content:center}.mini .btn[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#f6ead2}
+.done{background:var(--card);border:1.5px solid var(--rule);border-radius:14px;padding:22px 18px;margin-top:18px;text-align:center}
+.done .big{font-size:clamp(44px,12vw,64px);font-weight:800;line-height:1;color:var(--hot)}
+.done p{margin:8px 0 0}.done .acts{justify-content:center}
+</style>
+<style>
+.qk{font-size:13px;font-weight:700;color:var(--mut);margin:18px 0 6px}
+.prompt{background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:18px 16px;display:flex;gap:8px;align-items:flex-start;box-shadow:0 0 0 4px var(--card),0 0 0 5.5px var(--rule)}
+.prompt .pt{flex:1;font-size:21px;font-weight:600;overflow-wrap:anywhere;line-height:1.35}
+.optl{display:grid;gap:10px;margin-top:16px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:54px;padding:10px 14px;background:var(--card);border:1.5px solid var(--rule);border-radius:10px;overflow-wrap:anywhere}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--mut)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--card))}.opt.right .k{background:var(--good);border-color:var(--good);color:#fbf3e2}
+.opt.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--card))}.opt.wrong .k{background:var(--warn);border-color:var(--warn);color:#fbf3e2}
+.wf{margin-top:16px;display:grid;gap:10px}.wf .r2{margin:0}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;border-left:5px solid var(--good);background:var(--card);font-weight:600}
+.fb.no{border-left-color:var(--warn)}.fb small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.fb .ca{display:block;margin-top:6px;font-weight:700;overflow-wrap:anywhere}
+.tq{border:0;margin:0;padding:16px 0 4px;border-top:1px dashed var(--rule)}
+.tq legend{padding:0;font-weight:700;color:var(--mut);font-size:13px}
+.tq .pt{font-size:19px;font-weight:600;margin:4px 0 10px;overflow-wrap:anywhere}
+.tq .cand{background:var(--card);border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px;margin-bottom:10px;overflow-wrap:anywhere}
+.ro{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border:1.5px solid var(--rule);border-radius:10px;margin:0 0 8px;background:var(--card);font-weight:400;font-size:16px;overflow-wrap:anywhere}
+.ro input{width:20px;min-height:20px;height:20px;margin:0;flex:none;accent-color:var(--hot)}
+.ro.right{border-color:var(--good)}.ro.wrong{border-color:var(--warn)}
+.res{font-size:15px;margin:4px 0 0}.res.ok{color:var(--good);font-weight:700}.res.no{color:var(--warn);font-weight:700}
+.tset{display:grid;gap:4px}
+</style>
+<style>
+.mhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-weight:600}
+.mhead .n{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--hot)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tile{min-height:clamp(86px,16vh,120px);padding:8px;border-radius:10px;border:1.5px solid var(--rule);background:var(--card);font-size:14px;line-height:1.3;display:grid;place-items:center;text-align:center;overflow:hidden;transition:opacity .25s,transform .25s}
+.tile span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tile.sel{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 16%,var(--card));box-shadow:0 0 0 2px var(--hot)}
+.tile.gone{opacity:0;transform:scale(.9);pointer-events:none}
+.tile.bad{border-color:var(--warn);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{font-size:15px}}
+.toast{position:fixed;left:50%;bottom:calc(76px + var(--sb));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);border:1px solid var(--gold);border-radius:12px;padding:12px 16px;max-width:calc(100vw - 24px);box-shadow:0 8px 24px #0004}
+</style>
+<main class="wrap" id="view" style="padding-bottom:calc(90px + var(--sb))"></main>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+const canSpeak='speechSynthesis' in window;
+const KEY='flashcards-v1';
+let S={sets:[],prefs:{front:'t',ans:'t',starred:false,shuffle:false},best:{}};
+let V={name:'home'},depth=0,timer=null,toastT=null,persistAsked=false,LIB=null,advT=null;
+
+/* ---------- storage (this device) ---------- */
+function sane(j){return{
+  sets:(Array.isArray(j.sets)?j.sets:[]).filter(s=>s&&typeof s==='object'&&Array.isArray(s.cards)).map(s=>({id:String(s.id||rid()),title:String(s.title||'Untitled set').slice(0,120),desc:String(s.desc||'').slice(0,300),lib:s.lib?String(s.lib):null,libv:num(s.libv),created:num(s.created)||Date.now(),studied:num(s.studied),
+    cards:s.cards.filter(c=>c&&typeof c==='object').map(c=>({id:String(c.id||rid()),t:String(c.t??''),d:String(c.d??''),star:!!c.star,lv:Math.max(0,Math.min(3,num(c.lv)))}))})),
+  prefs:{front:'t',ans:'t',starred:false,shuffle:false,...(j.prefs&&typeof j.prefs==='object'?j.prefs:{})},
+  best:j.best&&typeof j.best==='object'?j.best:{}}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object')S=sane(j)}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save — your phone's storage may be full.")}
+  if(!persistAsked&&navigator.storage&&navigator.storage.persist){persistAsked=true;navigator.storage.persist().catch(()=>{})}}
+addEventListener('storage',e=>{if(e.key===KEY){load();if(['home','set'].includes(V.name))render()}});
+const getSet=id=>S.sets.find(s=>s.id===id);
+const mastery=s=>s.cards.length?Math.round(s.cards.reduce((a,c)=>a+c.lv,0)/(s.cards.length*3)*100):0;
+const pool=s=>{const st=s.cards.filter(c=>c.star);return S.prefs.starred&&st.length?st:s.cards};
+const touch=s=>{s.studied=Date.now();save()};
+const qa=c=>S.prefs.ans==='d'?{p:c.t,a:c.d}:{p:c.d,a:c.t};
+function say(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t));u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
+function toast(m){const t=$('#toast');clearTimeout(toastT);t.textContent=m;t.hidden=!m;if(m)toastT=setTimeout(()=>{t.hidden=true},3000)}
+const spk=t=>canSpeak?`<button class="ib" data-act="say" data-txt="${esc(t)}" aria-label="Read aloud">${SPK}</button>`:'';
+
+/* ---------- navigation ---------- */
+function stopTimers(){clearInterval(timer);timer=null;clearTimeout(advT);advT=null}
+function go(name,p={},replace){stopTimers();V={name,...p};try{if(replace)history.replaceState({name,id:V.id||null},'');else{history.pushState({name,id:V.id||null},'');depth++}}catch(e){}render();scrollTo(0,0)}
+function back(){if(depth>0)history.back();else go(V.name==='set'||!V.id?'home':'set',{id:V.id},true)}
+addEventListener('popstate',e=>{stopTimers();depth=Math.max(0,depth-1);const st=e.state;V=st&&st.name?{name:st.name,id:st.id}:{name:'home'};render();scrollTo(0,0)});
+$('#back').addEventListener('click',back);
+function head(t,sub,showBack){$('#ht').textContent=t;$('#hs').textContent=sub||'';$('#hs').hidden=!sub;$('#back').hidden=!showBack;document.title=V.name==='home'?'Flashcards':t+' · Flashcards'}
+function render(){
+  if(V.id&&V.name!=='edit'&&!getSet(V.id))V={name:'home'};
+  ({home:vHome,set:vSet,edit:vEdit,cards:vCards,learn:vLearn,test:vTest,match:vMatch}[V.name]||vHome)();
+}
+
+/* ---------- home ---------- */
+function vHome(){
+  head('Flashcards',S.sets.length?plural(S.sets.length,'set'):'',false);
+  const rows=S.sets.slice().sort((a,b)=>(b.studied||b.created)-(a.studied||a.created)).map(s=>{const m=mastery(s);
+    return `<button class="setrow" data-act="open" data-id="${esc(s.id)}"><span class="st">${esc(s.title)}</span><span class="sm">${plural(s.cards.length,'card')} · ${m}% mastered</span><span class="bar"><i style="width:${m}%"></i></span></button>`}).join('');
+  $('#view').innerHTML=`<div class="acts top"><button class="btn blue" data-act="new">+ New set</button></div>
+  ${rows?`<div class="sets">${rows}</div>`:`<div class="emptybox"><p>No sets yet. Make one, paste a list in from your notes, or add a set from the Library below.</p></div>`}
+  <h2>Library</h2><p class="note">Sets made for you by Claude. Send Claude your notes or slides and ask for a flashcard set, and it will appear here.</p>
+  <div class="sets" id="lib"><p class="empty">Loading…</p></div>
+  <h2>Backup</h2><p class="note">Your sets are kept on this device. Save a backup now and then, and use it to move to a new phone.</p>
+  <div class="acts"><button class="btn" data-act="bkSave">Save a backup</button><label class="btn ghost filebtn">Restore from backup<input type="file" id="bkLoad" accept="application/json,.json"></label></div>`;
+  showLib();
+}
+async function showLib(){
+  if(!LIB){try{const r=await fetch('library/index.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();LIB=Array.isArray(j.sets)?j.sets.filter(l=>l&&l.file&&l.id):[]}
+    catch(e){const b=$('#lib');if(b)b.innerHTML='<p class="empty">The Library needs an internet connection.</p>';return}}
+  const box=$('#lib');if(!box||V.name!=='home')return;
+  box.innerHTML=LIB.length?LIB.map((l,i)=>{const have=S.sets.find(s=>s.lib===String(l.id)),upd=have&&num(l.version)>have.libv;
+    return `<div class="setrow lib"><span class="st">${esc(l.title)}</span><span class="sm">${plural(num(l.count),'card')}${l.desc?' · '+esc(l.desc):''}</span><button class="btn sm ${have&&!upd?'ghost':'blue'}" data-act="libAdd" data-i="${i}" ${have&&!upd?'disabled':''}>${have?(upd?'Update':'Added'):'Add'}</button></div>`}).join(''):'<p class="empty">Nothing here yet.</p>';
+}
+async function libAdd(i){
+  const l=LIB&&LIB[i];if(!l)return;
+  try{
+    const r=await fetch('library/'+encodeURIComponent(String(l.file)),{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
+    const cards=(Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&c.t&&c.d).map(c=>({id:rid(),t:String(c.t),d:String(c.d),star:false,lv:0}));
+    if(!cards.length)throw 0;
+    const have=S.sets.find(s=>s.lib===String(l.id));
+    if(have){const old=new Map(have.cards.map(c=>[c.t.toLowerCase(),c]));
+      have.cards=cards.map(c=>{const o=old.get(c.t.toLowerCase());return o?{...c,id:o.id,star:o.star,lv:o.lv}:c});
+      have.title=String(j.title||l.title).slice(0,120);have.desc=String(j.desc||'').slice(0,300);have.libv=num(l.version)}
+    else S.sets.push({id:rid(),title:String(j.title||l.title).slice(0,120),desc:String(j.desc||'').slice(0,300),lib:String(l.id),libv:num(l.version),created:Date.now(),studied:0,cards});
+    save();toast(have?'Set updated':'Set added');render();
+  }catch(e){toast("Couldn't load that set — check your connection.")}
+}
+
+/* ---------- set page ---------- */
+const modeBtn=(k,t,d,ok)=>`<button class="mode" data-act="mode" data-m="${k}" ${ok?'':'disabled'}><b>${t}</b><span>${ok?d:'Needs at least 2 cards'}</span></button>`;
+function vSet(){
+  const s=getSet(V.id),n=s.cards.length,st=s.cards.filter(c=>c.star).length;
+  head(s.title,`${plural(n,'card')} · ${mastery(s)}% mastered`,true);
+  $('#view').innerHTML=`${s.desc?`<p class="desc">${esc(s.desc)}</p>`:''}
+  <div class="modes">${modeBtn('cards','Flashcards','Flip through and sort what you know',n>=1)}${modeBtn('learn','Learn','Multiple choice, then type the answer',n>=2)}${modeBtn('test','Test','A marked practice test',n>=2)}${modeBtn('match','Match','Race to pair them all up',n>=2)}</div>
+  <div class="opts">
+    <label class="chk"><input type="checkbox" id="oStar" ${S.prefs.starred?'checked':''} ${st?'':'disabled'}><span>Study starred cards only (${st})</span></label>
+    <div class="seg"><span>In Learn and Test, answer with</span><button data-act="ans" data-v="t" aria-pressed="${S.prefs.ans!=='d'}">Term</button><button data-act="ans" data-v="d" aria-pressed="${S.prefs.ans==='d'}">Definition</button></div>
+  </div>
+  <h2>Cards</h2>
+  <ul class="clist">${s.cards.map(c=>`<li><div class="ct"><b>${esc(c.t)}</b><span>${esc(c.d)}</span><i class="lv lv${c.lv}">${['New','Learning','Familiar','Mastered'][c.lv]}</i></div>${spk(c.t)}<button class="ib star" data-act="star" data-cid="${esc(c.id)}" aria-pressed="${c.star}" aria-label="Star ${esc(c.t)}">${STAR}</button></li>`).join('')}</ul>
+  <div class="acts"><button class="btn" data-act="edit">Edit set</button><button class="btn ghost" data-act="copyTxt">Copy as text</button><button class="btn ghost" data-act="reset">Reset progress</button><button class="btn ghost danger" data-act="del">Delete set</button></div>`;
+}
+
+/* ---------- editor ---------- */
+const blank=()=>({id:rid(),t:'',d:'',star:false,lv:0});
+const erow=(c,i)=>`<div class="erow" data-i="${i}"><span class="en">${i+1}</span><textarea data-f="t" rows="1" placeholder="Term" aria-label="Term ${i+1}">${esc(c.t)}</textarea><textarea data-f="d" rows="2" placeholder="Definition" aria-label="Definition ${i+1}">${esc(c.d)}</textarea><button type="button" class="ib" data-act="rmRow" data-i="${i}" aria-label="Remove card ${i+1}">×</button></div>`;
+function vEdit(){
+  if(!V.draft){const s=V.id&&getSet(V.id);V.isNew=!s;V.draft=s?{title:s.title,desc:s.desc,cards:clone(s.cards)}:{title:'',desc:'',cards:[blank(),blank()]}}
+  const d=V.draft;head(V.isNew?'New set':'Edit set','',true);
+  $('#view').innerHTML=`<form id="ef" class="ef" novalidate>
+  <label for="eTitle">Title</label><input id="eTitle" maxlength="120" value="${esc(d.title)}" placeholder="e.g. Aerostructures key terms" autocomplete="off">
+  <label for="eDesc">Description (optional)</label><input id="eDesc" maxlength="300" value="${esc(d.desc)}" autocomplete="off">
+  <details class="imp" ${V.isNew?'open':''}><summary>Paste a list from your notes</summary>
+    <p class="note">One card per line, with the term and definition separated by a tab, a dash ( - ), a colon or a comma. Copying two columns from a table in Word, Excel or Google Docs gives tabs automatically.</p>
+    <textarea id="impTxt" rows="6" placeholder="Lift - force perpendicular to the airflow&#10;Drag - force opposing the motion"></textarea>
+    <div class="r2"><select id="impSep" aria-label="What separates term and definition"><option value="auto">Work out the separator</option><option value="tab">Tab</option><option value="dash">Dash ( - )</option><option value="colon">Colon ( : )</option><option value="comma">Comma</option></select><button type="button" class="btn blue" data-act="impAdd">Add these cards</button></div>
+    <p class="note" id="impMsg" role="status"></p>
+  </details>
+  <div class="erows" id="erows">${d.cards.map(erow).join('')}</div>
+  <button type="button" class="btn ghost wide" data-act="addRow">+ Add card</button>
+  <div class="acts sticky"><button class="btn blue">Save set</button><button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button></div>
+  </form>`;
+  document.querySelectorAll('.erow textarea').forEach(grow);
+}
+function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+3,320)+'px'}
+function drawRows(focusLast){const d=V.draft;$('#erows').innerHTML=d.cards.map(erow).join('');document.querySelectorAll('.erow textarea').forEach(grow);if(focusLast){const ts=document.querySelectorAll('.erow textarea[data-f=t]');ts[ts.length-1]&&ts[ts.length-1].focus()}}
+function parseList(txt,sep){
+  const out=[];
+  for(const raw of String(txt).split(/\r?\n/)){const line=raw.trim();if(!line)continue;
+    let s=sep;if(s==='auto')s=raw.includes('\t')?'tab':/\s[-–—]\s/.test(line)?'dash':line.includes(':')?'colon':line.includes(',')?'comma':'';
+    const m=s==='tab'?raw.match(/^([^\t]*)\t+(.*)$/):s==='dash'?line.match(/^(.*?)\s+[-–—]\s+(.*)$/)||line.match(/^(.*?)[-–—](.*)$/):s==='colon'?line.match(/^(.*?):(.*)$/):s==='comma'?line.match(/^(.*?),(.*)$/):null;
+    if(m&&m[1].trim()&&m[2].trim())out.push({t:m[1].trim(),d:m[2].trim()});}
+  return out;
+}
+function saveEdit(){
+  const d=V.draft,title=d.title.trim()||'Untitled set',cards=d.cards.map(c=>({...c,t:c.t.trim(),d:c.d.trim()})).filter(c=>c.t&&c.d);
+  if(!cards.length){toast('Add at least one card with both a term and a definition.');return}
+  const skipped=d.cards.filter(c=>(c.t.trim()||c.d.trim())&&!(c.t.trim()&&c.d.trim())).length;
+  let id=V.id;
+  if(V.isNew){id=rid();S.sets.push({id,title,desc:d.desc.trim(),lib:null,libv:0,created:Date.now(),studied:0,cards})}
+  else{const s=getSet(id);s.title=title;s.desc=d.desc.trim();s.cards=cards}
+  save();toast(skipped?`Saved. ${plural(skipped,'card')} with a side missing ${skipped===1?'was':'were'} left out.`:'Set saved');
+  if(V.isNew)go('set',{id},true);else back();
+}
+
+/* ---------- flashcards ---------- */
+const faceTxt=t=>`<span class="ft ${t.length>140?'xl':t.length>50?'l':''}">${esc(t)}</span>`;
+function startCards(s,ids){V.q=ids||(S.prefs.shuffle?shuffle:x=>x)(pool(s).map(c=>c.id));V.i=0;V.know=[];V.learn=[];V.flip=false;V.hist=[]}
+function vCards(){
+  const s=getSet(V.id);if(!V.q){startCards(s);touch(s)}
+  head(s.title,'Flashcards',true);
+  if(V.i>=V.q.length){$('#view').innerHTML=`<div class="done"><div class="big">${V.know.length}/${V.q.length}</div><p>You know ${plural(V.know.length,'card')}${V.learn.length?` and are still learning ${V.learn.length}`:''}.</p>
+    <div class="acts">${V.learn.length?`<button class="btn blue" data-act="cardsAgain">Study the ${V.learn.length} still learning</button>`:''}<button class="btn" data-act="cardsRestart">Start again</button><button class="btn ghost" data-act="mode" data-m="learn">Try Learn</button></div></div>`;return}
+  const c=s.cards.find(x=>x.id===V.q[V.i]);if(!c){V.q.splice(V.i,1);return vCards()}
+  const dFirst=S.prefs.front==='d',fr=dFirst?c.d:c.t,bk=dFirst?c.t:c.d;
+  $('#view').innerHTML=`<div class="prog"><span>${V.i+1} / ${V.q.length}</span><span class="pk"><b class="lk">${V.learn.length} still learning</b> · <b class="kn">${V.know.length} known</b></span></div>
+  <div class="pbar"><i style="width:${(V.i/V.q.length*100).toFixed(1)}%"></i></div>
+  <div class="flip ${V.flip?'on':''}" id="flip" data-act="flip" role="button" tabindex="0" aria-label="Card ${V.i+1}. Tap to flip">
+    <div class="inner"><div class="face f"><span class="fl">${dFirst?'Definition':'Term'}</span>${faceTxt(fr)}</div><div class="face b"><span class="fl">${dFirst?'Term':'Definition'}</span>${faceTxt(bk)}</div></div>
+    <button class="ib star c1" data-act="star" data-cid="${esc(c.id)}" aria-pressed="${c.star}" aria-label="Star">${STAR}</button>${canSpeak?`<button class="ib c2" data-act="say" data-txt="${esc(V.flip?bk:fr)}" aria-label="Read aloud">${SPK}</button>`:''}
+  </div>
+  <p class="hint">Tap the card to flip it. Swipe right if you know it, left if you're still learning.</p>
+  <div class="judge"><button class="btn bad" data-act="cv" data-v="0">Still learning</button><button class="btn good" data-act="cv" data-v="1">Know it</button></div>
+  <div class="acts mini"><button class="btn ghost sm" data-act="undo" ${V.hist.length?'':'disabled'}>Undo</button><button class="btn ghost sm" data-act="shuf" aria-pressed="${!!S.prefs.shuffle}">Shuffle</button><button class="btn ghost sm" data-act="frontT">${dFirst?'Terms':'Definitions'} first</button></div>`;
+  bindSwipe();
+}
+function judge(know){const s=getSet(V.id),c=s.cards.find(x=>x.id===V.q[V.i]);if(!c)return;
+  V.hist.push({i:V.i,id:c.id,lv:c.lv,know});(know?V.know:V.learn).push(c.id);c.lv=know?Math.max(c.lv,2):1;save();V.i++;V.flip=false;render()}
+function undo(){const h=V.hist.pop();if(!h)return;const c=getSet(V.id).cards.find(x=>x.id===h.id);if(c)c.lv=h.lv;const a=h.know?V.know:V.learn;a.splice(a.lastIndexOf(h.id),1);V.i=h.i;V.flip=false;save();render()}
+let swipe={x:0,y:0,on:false,moved:false};
+function bindSwipe(){const f=$('#flip');if(!f)return;
+  f.addEventListener('pointerdown',e=>{if(e.target.closest('.ib'))return;swipe={x:e.clientX,y:e.clientY,on:true,moved:false}});
+  f.addEventListener('pointermove',e=>{if(!swipe.on)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){swipe.moved=true;f.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`}});
+  const end=e=>{if(!swipe.on)return;swipe.on=false;const dx=e.clientX-swipe.x;f.style.transform='';if(swipe.moved&&Math.abs(dx)>80){judge(dx>0)}};
+  f.addEventListener('pointerup',end);f.addEventListener('pointercancel',()=>{swipe.on=false;f.style.transform=''});
+}
+
+/* ---------- answer checking ---------- */
+const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9.²³ ]+/g,' ').replace(/\b(the|a|an)\b/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function mark(given,answer){const g=norm(given),a=norm(answer);if(!g)return 0;if(g===a)return 2;if(a.length>=5&&lev(g,a)<=Math.max(1,Math.floor(a.length/10)))return 1;return 0}
+function options(s,c,n=4){const right=qa(c).a,seen=new Set([norm(right)]),others=[];
+  for(const o of shuffle(s.cards)){if(o.id===c.id)continue;const a=qa(o).a,k=norm(a);if(!seen.has(k)){seen.add(k);others.push(a)}if(others.length>=n-1)break}
+  return shuffle([right,...others])}
+
+/* ---------- learn ---------- */
+function vLearn(){
+  const s=getSet(V.id);
+  if(!V.items){V.items=shuffle(pool(s).map(c=>({id:c.id,c:0})));V.queue=V.items.map(x=>x.id);V.cur=null;touch(s)}
+  head(s.title,'Learn',true);
+  V.items=V.items.filter(x=>s.cards.some(c=>c.id===x.id));
+  const total=V.items.length*2,done=V.items.reduce((a,x)=>a+Math.min(2,x.c),0);
+  if(!V.cur&&done>=total){$('#view').innerHTML=`<div class="done"><div class="big">${V.items.length}/${V.items.length}</div><p>You've learned every card in this round, each one right twice.</p>
+    <div class="acts"><button class="btn blue" data-act="learnAgain">Learn again</button><button class="btn" data-act="mode" data-m="test">Take a test</button><button class="btn ghost" data-act="toSet">Back to set</button></div></div>`;return}
+  if(!V.cur){V.queue=V.queue.filter(id=>V.items.some(x=>x.id===id&&x.c<2));if(!V.queue.length)V.queue=V.items.filter(x=>x.c<2).map(x=>x.id);
+    V.cur=V.queue.shift();const it=V.items.find(x=>x.id===V.cur),c=s.cards.find(x=>x.id===V.cur);
+    V.type=it.c===0&&s.cards.length>=2?'mc':'wr';V.opts=V.type==='mc'?options(s,c):null;V.fb=null}
+  const it=V.items.find(x=>x.id===V.cur),c=s.cards.find(x=>x.id===V.cur),{p,a}=qa(c);
+  let body='';
+  if(V.type==='mc'){body=`<div class="optl">${V.opts.map((o,k)=>{let cls='';if(V.fb){if(o===a)cls='right';else if(k===V.fb.pick)cls='wrong'}
+      return `<button class="opt ${cls}" data-act="pick" data-k="${k}" ${V.fb?'disabled':''}><span class="k">${k+1}</span><span>${esc(o)}</span></button>`}).join('')}</div>`;
+    if(V.fb&&!V.fb.ok)body+=`<div class="fb no">Not quite. The right answer is highlighted.</div><div class="acts"><button class="btn blue" data-act="next">Continue</button></div>`;
+    else if(V.fb)body+=`<div class="fb">Correct!</div>`}
+  else if(!V.fb){body=`<form class="wf" id="wf"><input id="wIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the ${S.prefs.ans==='d'?'definition':'term'}" aria-label="Your answer"><div class="r2"><button class="btn blue">Check</button><button type="button" class="btn ghost" data-act="dunno">Don't know</button></div></form>`}
+  else{body=V.fb.ok?`<div class="fb">${V.fb.ok===1?'Correct, but check the spelling':'Correct!'}<span class="ca">${esc(a)}</span></div>`:
+      `<div class="fb no">${V.fb.given?'Not quite.':'No problem, here it is.'}${V.fb.given?`<small>You wrote: ${esc(V.fb.given)}</small>`:''}<span class="ca">${esc(a)}</span></div>`;
+    body+=`<div class="acts"><button class="btn blue" data-act="next">Continue</button>${!V.fb.ok&&V.fb.given?'<button class="btn ghost" data-act="iWasRight">I was right</button>':''}</div>`}
+  $('#view').innerHTML=`<div class="prog"><span>${plural(V.items.filter(x=>x.c>=2).length,'card')} learned of ${V.items.length}</span></div><div class="pbar"><i style="width:${(done/total*100).toFixed(1)}%"></i></div>
+  <p class="qk">${V.type==='mc'?'Pick the right answer':'Type the answer'}${it.c===1?' · second time':''}</p>
+  <div class="prompt"><span class="pt">${esc(p)}</span>${spk(p)}</div>${body}`;
+  if(V.type==='wr'&&!V.fb){const i=$('#wIn');i&&i.focus({preventScroll:true})}
+}
+function learnResult(ok,extra){
+  const s=getSet(V.id),it=V.items.find(x=>x.id===V.cur),c=s.cards.find(x=>x.id===V.cur);if(!it||!c)return;
+  const prev=it.c;
+  if(ok){it.c++;c.lv=it.c>=2?3:Math.max(c.lv,1)}else{it.c=0;c.lv=1}
+  if(it.c<2)V.queue.splice(ok?V.queue.length:Math.min(2,V.queue.length),0,it.id);
+  V.fb={ok:ok?(extra&&extra.close?1:2):0,prev,...extra};save();render();
+  if(ok){clearTimeout(advT);const cur=V.cur;advT=setTimeout(()=>{if(V.name==='learn'&&V.cur===cur){V.cur=null;render()}},V.type==='mc'?800:1300)}
+}
+
+/* ---------- test ---------- */
+function vTest(){
+  const s=getSet(V.id);head(s.title,'Test',true);
+  if(!V.qs){const n=pool(s).length,sizes=[5,10,15,20,30].filter(x=>x<n);
+    $('#view').innerHTML=`<p class="desc">Set up your test, then answer every question and hand it in to see your mark.</p>
+    <label for="tN">Number of questions</label><select id="tN">${sizes.map(x=>`<option value="${x}" ${x===Math.min(10,n)?'selected':''}>${x}</option>`).join('')}<option value="${n}" ${n<=10?'selected':''}>All ${n}</option></select>
+    <label>Question types</label><div class="tset">
+      <label class="chk"><input type="checkbox" id="tMc" checked><span>Multiple choice</span></label>
+      <label class="chk"><input type="checkbox" id="tTf" checked><span>True or false</span></label>
+      <label class="chk"><input type="checkbox" id="tWr" checked><span>Written</span></label></div>
+    <div class="seg" style="margin-top:14px"><span>Answer with</span><button data-act="ans" data-v="t" aria-pressed="${S.prefs.ans!=='d'}">Term</button><button data-act="ans" data-v="d" aria-pressed="${S.prefs.ans==='d'}">Definition</button></div>
+    <div class="acts"><button class="btn blue" data-act="testStart">Start test</button></div>`;return}
+  if(!V.marked){
+    $('#view').innerHTML=`<form id="tf">${V.qs.map((q,i)=>`<fieldset class="tq"><legend>Question ${i+1} of ${V.qs.length} · ${{mc:'Multiple choice',tf:'True or false',wr:'Written'}[q.type]}</legend>
+      <div class="pt">${esc(q.p)}</div>
+      ${q.type==='mc'?q.opts.map((o,k)=>`<label class="ro"><input type="radio" name="q${i}" value="${k}" ${V.ans[i]==String(k)?'checked':''}><span>${esc(o)}</span></label>`).join(''):''}
+      ${q.type==='tf'?`<div class="cand">${esc(q.cand)}</div><label class="ro"><input type="radio" name="q${i}" value="T" ${V.ans[i]==='T'?'checked':''}><span>True</span></label><label class="ro"><input type="radio" name="q${i}" value="F" ${V.ans[i]==='F'?'checked':''}><span>False</span></label>`:''}
+      ${q.type==='wr'?`<input name="q${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" value="${esc(V.ans[i]||'')}" aria-label="Answer to question ${i+1}">`:''}
+      </fieldset>`).join('')}
+      <div class="acts sticky"><button class="btn blue">Hand in test</button><span class="note" id="tLeft"></span></div></form>`;
+    tLeft();return}
+  const right=V.res.filter(r=>r).length,pct=Math.round(right/V.qs.length*100);
+  $('#view').innerHTML=`<div class="done"><div class="big">${pct}%</div><p>${right} out of ${V.qs.length} right.</p><div class="acts"><button class="btn blue" data-act="testAgain">New test</button><button class="btn ghost" data-act="toSet">Back to set</button></div></div>
+  ${V.qs.map((q,i)=>{const ok=V.res[i],g=V.ans[i];let mine='';
+    if(q.type==='mc')mine=g!=null&&g!==''?q.opts[+g]:'';else if(q.type==='tf')mine=g==='T'?'True':g==='F'?'False':'';else mine=g||'';
+    return `<fieldset class="tq"><legend>Question ${i+1}</legend><div class="pt">${esc(q.p)}</div>${q.type==='tf'?`<div class="cand">${esc(q.cand)}</div>`:''}
+    <p class="res ${ok?'ok':'no'}">${ok?'Right':'Wrong'}${mine?'':' · not answered'}</p>${mine?`<p class="res">Your answer: ${esc(mine)}</p>`:''}${ok&&q.type!=='wr'?'':`<p class="res">Correct answer: <b>${esc(q.type==='tf'?(q.isTrue?'True':'False')+' — '+q.a:q.a)}</b></p>`}</fieldset>`}).join('')}`;
+}
+function tLeft(){const el=$('#tLeft');if(!el)return;const n=V.qs.filter((q,i)=>!(V.ans[i]&&String(V.ans[i]).trim())).length;el.textContent=n?`${n} unanswered`:'All answered'}
+function buildTest(){
+  const s=getSet(V.id),n=num($('#tN').value)||10,types=[['mc','#tMc'],['tf','#tTf'],['wr','#tWr']].filter(([,sel])=>$(sel).checked).map(([t])=>t);
+  if(!types.length){toast('Pick at least one question type.');return}
+  const cards=shuffle(pool(s)).slice(0,n);
+  V.qs=cards.map((c,i)=>{const type=types[i%types.length],{p,a}=qa(c),q={cid:c.id,type,p,a};
+    if(type==='mc')q.opts=options(s,c);
+    if(type==='tf'){const wrong=options(s,c,2).find(o=>o!==a);q.isTrue=!wrong||Math.random()<.5;q.cand=q.isTrue?a:wrong}
+    return q});
+  V.qs=shuffle(V.qs);V.ans={};V.marked=false;touch(s);render();scrollTo(0,0);
+}
+function markTest(){
+  const s=getSet(V.id);
+  V.res=V.qs.map((q,i)=>{const g=V.ans[i];let ok=false;
+    if(q.type==='mc')ok=g!=null&&g!==''&&q.opts[+g]===q.a;else if(q.type==='tf')ok=(g==='T'&&q.isTrue)||(g==='F'&&!q.isTrue);else ok=mark(g||'',q.a)>0;
+    const c=s.cards.find(x=>x.id===q.cid);if(c)c.lv=ok?(q.type==='wr'?3:Math.max(c.lv,2)):1;return ok});
+  V.marked=true;save();render();scrollTo(0,0);
+}
+
+/* ---------- match ---------- */
+const fmtT=ms=>(ms/1000).toFixed(1)+' s';
+function vMatch(){
+  const s=getSet(V.id);head(s.title,'Match',true);
+  if(!V.tiles){const src=pool(s).length>=2?pool(s):s.cards,cs=shuffle(src).slice(0,6);
+    V.tiles=shuffle(cs.flatMap(c=>[{cid:c.id,txt:c.t,k:'t'},{cid:c.id,txt:c.d,k:'d'}]));V.sel=-1;V.gone=[];V.pen=0;V.t0=null;V.fin=null}
+  const best=num(S.best[s.id]);
+  if(V.fin!=null){const nb=V.newBest;$('#view').innerHTML=`<div class="done"><div class="big">${fmtT(V.fin)}</div><p>${nb?'New best time!':best?`Your best is ${fmtT(best)}.`:''}${V.pen?` Includes ${V.pen/1000} s of penalties for wrong pairs.`:''}</p>
+    <div class="acts"><button class="btn blue" data-act="matchAgain">Play again</button><button class="btn ghost" data-act="toSet">Back to set</button></div></div>`;return}
+  if(V.t0==null){$('#view').innerHTML=`<div class="done"><p style="margin:0 0 6px;font-weight:600">Match each term with its definition as fast as you can.</p><p class="note">Tap one tile, then its partner. A wrong pair adds a 1 second penalty.${best?` Your best: ${fmtT(best)}.`:''}</p>
+    <div class="acts"><button class="btn blue" data-act="matchGo">Start</button></div></div>`;return}
+  $('#view').innerHTML=`<div class="mhead"><span>${V.gone.length/2} of ${V.tiles.length/2} matched</span><span class="n" id="mt">${fmtT(performance.now()-V.t0+V.pen)}</span></div>
+  <div class="grid">${V.tiles.map((t,i)=>`<button class="tile ${V.gone.includes(i)?'gone':''} ${V.sel===i?'sel':''}" data-act="tile" data-i="${i}" ${V.gone.includes(i)?'disabled aria-hidden="true"':''}><span>${esc(t.txt)}</span></button>`).join('')}</div>`;
+  if(!timer)timer=setInterval(()=>{const el=$('#mt');if(!el||V.name!=='match'||V.fin!=null){clearInterval(timer);timer=null;return}el.textContent=fmtT(performance.now()-V.t0+V.pen)},100);
+}
+function tile(i){
+  if(V.gone.includes(i)||V.fin!=null)return;
+  if(V.sel<0){V.sel=i;return render()}
+  if(V.sel===i){V.sel=-1;return render()}
+  const a=V.tiles[V.sel],b=V.tiles[i],j=V.sel;V.sel=-1;
+  if(a.cid===b.cid&&a.k!==b.k){V.gone.push(j,i);
+    if(V.gone.length===V.tiles.length){V.fin=performance.now()-V.t0+V.pen;const best=num(S.best[V.id]);V.newBest=!best||V.fin<best;if(V.newBest){S.best[V.id]=Math.round(V.fin);save()}stopTimers()}
+    return render()}
+  V.pen+=1000;render();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+  document.querySelectorAll('.tile').forEach((el,k)=>{if(k===i||k===j){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),400)}});
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,s=V.id&&getSet(V.id);
+  switch(a){
+    case 'new':go('edit',{});break;
+    case 'open':go('set',{id:b.dataset.id});break;
+    case 'libAdd':b.disabled=true;libAdd(num(b.dataset.i));break;
+    case 'mode':go(b.dataset.m,{id:V.id});break;
+    case 'toSet':back();break;
+    case 'edit':go('edit',{id:V.id});break;
+    case 'star':{const c=s&&s.cards.find(x=>x.id===b.dataset.cid);if(c){c.star=!c.star;save();b.setAttribute('aria-pressed',String(c.star));if(V.name==='set')render()}break}
+    case 'say':e.stopPropagation();say(b.dataset.txt);break;
+    case 'ans':S.prefs.ans=b.dataset.v;save();document.querySelectorAll('[data-act=ans]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===S.prefs.ans)));break;
+    case 'copyTxt':{const txt=s.cards.map(c=>`${c.t}\t${c.d}`).join('\n');
+      (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(`Copied ${plural(s.cards.length,'card')}. Paste them into a new set or a message.`),()=>toast("Couldn't copy on this device."));break}
+    case 'reset':if(confirm(`Reset progress for "${s.title}"? Your cards stay; every card goes back to New.`)){s.cards.forEach(c=>c.lv=0);delete S.best[s.id];save();render();toast('Progress reset')}break;
+    case 'del':if(confirm(`Delete "${s.title}" and all ${plural(s.cards.length,'card')}? This can't be undone.`)){S.sets=S.sets.filter(x=>x.id!==s.id);delete S.best[s.id];save();go('home',{},true);toast('Set deleted')}break;
+    case 'addRow':V.draft.cards.push(blank());drawRows(true);break;
+    case 'rmRow':V.draft.cards.splice(num(b.dataset.i),1);if(!V.draft.cards.length)V.draft.cards.push(blank());drawRows();break;
+    case 'impAdd':{const got=parseList($('#impTxt').value,$('#impSep').value);
+      if(!got.length){$('#impMsg').textContent="Couldn't find any cards. Check each line has a term, a separator and a definition.";break}
+      V.draft.cards=V.draft.cards.filter(c=>c.t.trim()||c.d.trim()).concat(got.map(g=>({...blank(),...g})));$('#impTxt').value='';$('#impMsg').textContent=`Added ${plural(got.length,'card')}. Check them below, then save.`;drawRows();break}
+    case 'cancelEdit':back();break;
+    case 'flip':if(swipe.moved){swipe.moved=false;break}V.flip=!V.flip;$('#flip').classList.toggle('on',V.flip);{const sp=$('#flip .c2'),c=s.cards.find(x=>x.id===V.q[V.i]);if(sp&&c)sp.dataset.txt=(S.prefs.front==='d')!==V.flip?c.d:c.t}break;
+    case 'cv':judge(b.dataset.v==='1');break;
+    case 'undo':undo();break;
+    case 'shuf':S.prefs.shuffle=!S.prefs.shuffle;save();startCards(s);render();toast(S.prefs.shuffle?'Shuffled':'Back in order');break;
+    case 'frontT':S.prefs.front=S.prefs.front==='d'?'t':'d';save();V.flip=false;render();break;
+    case 'cardsAgain':startCards(s,V.learn.slice());render();break;
+    case 'cardsRestart':startCards(s);render();break;
+    case 'pick':{if(V.fb)break;const k=num(b.dataset.k),ok=V.opts[k]===qa(s.cards.find(x=>x.id===V.cur)).a;learnResult(ok,{pick:k});break}
+    case 'dunno':learnResult(false,{given:''});break;
+    case 'next':clearTimeout(advT);V.cur=null;render();break;
+    case 'iWasRight':{const it=V.items.find(x=>x.id===V.cur),c=s.cards.find(x=>x.id===V.cur);if(it&&c){const qi=V.queue.lastIndexOf(it.id);if(qi>=0)V.queue.splice(qi,1);it.c=num(V.fb&&V.fb.prev)+1;if(it.c>=2)c.lv=3;else{c.lv=Math.max(c.lv,1);V.queue.push(it.id)}save()}V.cur=null;render();break}
+    case 'learnAgain':V.items=null;render();break;
+    case 'testStart':buildTest();break;
+    case 'testAgain':V.qs=null;V.marked=false;render();break;
+    case 'matchGo':V.t0=performance.now();render();break;
+    case 'matchAgain':V.tiles=null;render();V.t0=performance.now();render();break;
+    case 'tile':tile(num(b.dataset.i));break;
+    case 'bkSave':backup();break;
+  }
+});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='ef')saveEdit();
+  else if(e.target.id==='wf'){const g=$('#wIn').value;if(!g.trim()){$('#wIn').focus();return}const s=getSet(V.id),r=mark(g,qa(s.cards.find(x=>x.id===V.cur)).a);learnResult(r>0,{given:g,close:r===1})}
+  else if(e.target.id==='tf'){const n=V.qs.filter((q,i)=>!(V.ans[i]&&String(V.ans[i]).trim())).length;if(n&&!confirm(`${plural(n,'question')} unanswered. Hand in anyway?`))return;markTest()}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(V.name==='edit'&&V.draft){if(t.id==='eTitle')V.draft.title=t.value;else if(t.id==='eDesc')V.draft.desc=t.value;
+    else{const r=t.closest('.erow');if(r&&t.dataset.f){V.draft.cards[num(r.dataset.i)][t.dataset.f]=t.value;grow(t)}}}
+  if(V.name==='test'&&V.qs&&!V.marked&&t.name&&/^q\d+$/.test(t.name)){V.ans[num(t.name.slice(1))]=t.value;tLeft()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='oStar'){S.prefs.starred=t.checked;save()}
+  else if(t.id==='bkLoad')restore(t);
+  else if(V.name==='test'&&V.qs&&!V.marked&&t.name&&/^q\d+$/.test(t.name)){V.ans[num(t.name.slice(1))]=t.value;tLeft()}
+});
+document.addEventListener('keydown',e=>{
+  if(V.name==='cards'&&V.q&&V.i<V.q.length&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    if(e.key===' '||e.key==='Enter'){if(document.activeElement.closest&&document.activeElement.closest('button:not(#flip)'))return;e.preventDefault();V.flip=!V.flip;$('#flip').classList.toggle('on',V.flip)}
+    else if(e.key==='ArrowRight')judge(true);else if(e.key==='ArrowLeft')judge(false)}
+  if(V.name==='learn'&&V.type==='mc'&&!V.fb&&/^[1-4]$/.test(e.key)){const btn=document.querySelector(`[data-act=pick][data-k="${+e.key-1}"]`);btn&&btn.click()}
+  if(V.name==='learn'&&V.fb&&e.key==='Enter'&&!document.activeElement.closest('button')){e.preventDefault();clearTimeout(advT);V.cur=null;render()}
+});
+
+/* ---------- backup ---------- */
+async function backup(){
+  const d=new Date(),name=`flashcards-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const blob=new Blob([JSON.stringify({app:'flashcards',version:1,saved:d.toISOString(),...S},null,1)],{type:'application/json'});
+  const file=typeof File==='function'?new File([blob],name,{type:'application/json'}):null;
+  if(file&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Flashcards backup'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup saved');
+}
+async function restore(input){
+  const f=input.files&&input.files[0];input.value='';if(!f)return;
+  let j=null;try{j=JSON.parse(await f.text())}catch(e){}
+  if(!j||typeof j!=='object'||!Array.isArray(j.sets)){toast("That file isn't a Flashcards backup.");return}
+  if(!confirm(`Replace everything in this app with the backup${j.saved?' from '+new Date(j.saved).toLocaleDateString('en-GB'):''} (${plural(j.sets.length,'set')})?`))return;
+  S=sane(j);save();go('home',{},true);toast('Backup restored');
+}
+
+/* ---------- install ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let deferred=null;
+const dismissed=()=>{try{return localStorage.getItem('fc-inst-x')==='1'}catch(e){return false}};
+function showInst(txt,btn){if(standalone||dismissed())return;$('#instTxt').textContent=txt;$('#instBtn').hidden=!btn;$('#inst').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInst('Install Flashcards on your phone to study offline.',true)});
+$('#instBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#inst').hidden=true});
+$('#instX').addEventListener('click',()=>{$('#inst').hidden=true;try{localStorage.setItem('fc-inst-x','1')}catch(e){}});
+addEventListener('appinstalled',()=>{$('#inst').hidden=true});
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!standalone)showInst('To install: tap Share in Safari, then "Add to Home Screen".',false);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+load();try{history.replaceState({name:'home',id:null},'')}catch(e){}render();
+}
+</script>
+</body>
+</html>

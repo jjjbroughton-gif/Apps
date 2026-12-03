@@ -1,0 +1,12 @@
+{
+ "sets": [
+  {
+   "file": "aerodynamics-basics.json",
+   "id": "lib-aero-basics",
+   "version": 1,
+   "title": "Aerodynamics basics",
+   "desc": "Sample set: core aerodynamics terms.",
+   "count": 17
+  }
+ ]
+}

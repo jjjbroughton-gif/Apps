@@ -1,0 +1,76 @@
+{
+ "id": "lib-aero-basics",
+ "version": 1,
+ "title": "Aerodynamics basics",
+ "desc": "Sample set: core aerodynamics terms.",
+ "cards": [
+  {
+   "t": "Lift",
+   "d": "The aerodynamic force acting perpendicular to the oncoming (relative) airflow."
+  },
+  {
+   "t": "Drag",
+   "d": "The aerodynamic force acting parallel to the relative airflow, opposing the motion."
+  },
+  {
+   "t": "Angle of attack",
+   "d": "The angle between the wing's chord line and the relative airflow."
+  },
+  {
+   "t": "Chord line",
+   "d": "The straight line joining the leading edge and the trailing edge of an aerofoil."
+  },
+  {
+   "t": "Stall",
+   "d": "The sudden loss of lift when the angle of attack exceeds the critical angle and the airflow separates from the upper surface."
+  },
+  {
+   "t": "Mach number",
+   "d": "The ratio of flight speed to the local speed of sound."
+  },
+  {
+   "t": "Reynolds number",
+   "d": "The ratio of inertial forces to viscous forces in a flow, Re = ρVL/μ."
+  },
+  {
+   "t": "Bernoulli's principle",
+   "d": "Along a streamline in steady, incompressible, inviscid flow, a rise in speed comes with a fall in static pressure."
+  },
+  {
+   "t": "Lift equation",
+   "d": "L = ½ρV²SC_L"
+  },
+  {
+   "t": "Dynamic pressure",
+   "d": "q = ½ρV², the pressure associated with the motion of the flow."
+  },
+  {
+   "t": "Aspect ratio",
+   "d": "Wingspan squared divided by wing area, AR = b²/S."
+  },
+  {
+   "t": "Induced drag",
+   "d": "Drag that comes from producing lift, linked to wingtip vortices; it falls as aspect ratio rises."
+  },
+  {
+   "t": "Centre of pressure",
+   "d": "The point on an aerofoil where the resultant aerodynamic force can be taken to act."
+  },
+  {
+   "t": "ISA sea-level conditions",
+   "d": "15 °C, 101,325 Pa and 1.225 kg/m³."
+  },
+  {
+   "t": "Pitch",
+   "d": "Rotation about the lateral axis, controlled by the elevator."
+  },
+  {
+   "t": "Roll",
+   "d": "Rotation about the longitudinal axis, controlled by the ailerons."
+  },
+  {
+   "t": "Yaw",
+   "d": "Rotation about the normal (vertical) axis, controlled by the rudder."
+  }
+ ]
+}
